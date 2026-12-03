@@ -24,8 +24,8 @@
     },
     {
       "path": "README.md",
-      "size": 7221,
-      "sha256": "a9dacb2eb9beb4994c9be5a72780f3c3262f770b171d00fb0f0031865179c92c"
+      "size": 7011,
+      "sha256": "bace0a5d089ddbf5b45d3073ee200c25e1bcb1915e52a1652b6dbde67d8085fa"
     },
     {
       "path": "START.bat",
@@ -34,8 +34,8 @@
     },
     {
       "path": "app.py",
-      "size": 53116,
-      "sha256": "c45c74b1c4e305ab827038d7865095c929a06aeadf099e482e77d800698f61d8"
+      "size": 52806,
+      "sha256": "a539d8cfe11ef821ab7e4d9a01783c5380392e7eff35823e82ab6ae5f6baf63e"
     },
     {
       "path": "calendar_view.py",
@@ -81419,8 +81419,8 @@
     },
     {
       "path": "static/notebook.css",
-      "size": 18385,
-      "sha256": "85b2a1a37f6cedb3ca730bc67a4ec4c65bacbe1862a6c77db82f6b15cbfb28c7"
+      "size": 18198,
+      "sha256": "405bfe5cb884791c6e2113ca391de41c75017cb508b80408d111e44644fdb410"
     },
     {
       "path": "static/notebook.js",
@@ -81434,18 +81434,18 @@
     },
     {
       "path": "storage.py",
-      "size": 18777,
-      "sha256": "5d89684cea11b445123a9536477714002e12697c48ae5d2dccaf02fba644b9d8"
+      "size": 18782,
+      "sha256": "5f34a52a687bee7d1c05d0b87b112e2984185fd6a71d3f00b105580e9190edc0"
     },
     {
       "path": "templates/base.html",
-      "size": 1577,
-      "sha256": "e6f02df06ef31126a9129c7e0add46a4d9dba9142bb50f9ece027ce510ebdb08"
+      "size": 1563,
+      "sha256": "17739b3013f8d30b30b72e4fbe8715586ad410ce2843f2933741eec6b2c4f981"
     },
     {
       "path": "templates/dashboard.html",
-      "size": 4448,
-      "sha256": "29b62a8e4d37837d8b9ca558d094c71440d1f5e7ab1ed2fc8656d17d74f15251"
+      "size": 3828,
+      "sha256": "ed2ebf3bf06deb8c158d75d35d712ab422b37d44d25ef8fc4c2762f48bd23d1f"
     },
     {
       "path": "templates/deadline.html",
@@ -81475,7 +81475,7 @@
     {
       "path": "templates/note.html",
       "size": 2239,
-      "sha256": "eadbd7d7af25f94dbf896880231bf45547524883c5f5e818fa77cd335a859853"
+      "sha256": "16f44900b70cc840a7dd70e362db1c19504516c73039aec1b9f5f122ad8823a4"
     },
     {
       "path": "templates/notes.html",
@@ -81485,7 +81485,7 @@
     {
       "path": "templates/receipt.html",
       "size": 8593,
-      "sha256": "2b6d4939129f53f02f8c55be950f55b413e543be232158a2292edaa3851716fb"
+      "sha256": "7ba0e3328d39eea3d8f957bca40e5dbab316740102e7da8ce5fafd0a93d0a407"
     },
     {
       "path": "templates/receipt_deleted.html",
@@ -81510,12 +81510,12 @@
     {
       "path": "templates/receipt_templates.html",
       "size": 2305,
-      "sha256": "3b3738b6001eb3cae598205bd9da50d0358cac9d1be4127662fa25ad6945a2fc"
+      "sha256": "0def913e6b67292c65256523267eef57c162e376d2515b077b56587e10fc20fe"
     },
     {
       "path": "templates/receipts.html",
       "size": 6136,
-      "sha256": "beda6570fdd0ec310228a6a0706b1d9bede00a8536663ae47945be133d60b439"
+      "sha256": "e891225e5c7df7be2095d7671148f70852fc0e013b01aa5f8d1f018252448efb"
     },
     {
       "path": "templates/schedule.html",
@@ -81524,8 +81524,8 @@
     },
     {
       "path": "templates/settings.html",
-      "size": 1922,
-      "sha256": "cb41f14cae59166f74afae796d97924aa8df324dfa553353afdd170eebd6ae1a"
+      "size": 1740,
+      "sha256": "e8ae110091f3f861728ad5242e98b2091171b7f0acf40e34fbd1c8fb5247b06a"
     },
     {
       "path": "templates/shared.html",
@@ -81538,9 +81538,9 @@
       "sha256": "1c2ad0e2230524377c5560bfceb4b31be27817b0bb1b9176238b787bf6094ab7"
     },
     {
-      "path": "web_demo.py",
-      "size": 4705,
-      "sha256": "75f03590cf4304b980980b5bdf42c9bafcb78a121b98f9aca4fadec1d42beef8"
+      "path": "web_session.py",
+      "size": 2093,
+      "sha256": "8eb1051c77c2671955135db32cb7e28289a79a0e50c63de9fb41cff60556efcd"
     }
   ],
   "installation_update_kst": "2026-12-03"

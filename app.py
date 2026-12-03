@@ -37,8 +37,8 @@ from storage import (
     uploaded, remember_file, setup,
 )
 from storage import make_backup, restore_backup
-from web_demo import (
-    SESSION_AGE, WEB_COOKIE, WEB_MODE, WebCapacityError, create_example, csrf_token, web_session,
+from web_session import (
+    SESSION_AGE, WEB_COOKIE, WEB_MODE, WebCapacityError, csrf_token, web_session,
 )
 
 LOG = logging.getLogger("notebook")
@@ -74,12 +74,12 @@ async def headers(request, call_next):
                     response.set_cookie(WEB_COOKIE, session, max_age=SESSION_AGE, secure=True, httponly=True, samesite="lax")
         except WebCapacityError:
             response = page(request, "error.html", status_code=503,
-                            message="웹 체험에 접속한 사용자가 많습니다. 잠시 후 다시 열어 주세요.")
+                            message="접속자가 많습니다. 잠시 후 다시 열어 주세요.")
         except sqlite3.Error as error:
             if getattr(error, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
                 raise
             response = page(request, "error.html", status_code=507,
-                            message="웹 체험의 저장 공간이 가득 찼습니다. 기록을 정리해 주세요.")
+                            message="웹의 임시 저장 공간이 가득 찼습니다. 기록을 정리해 주세요.")
     else:
         response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -95,7 +95,7 @@ async def headers(request, call_next):
 def page(request, template, *, status_code=200, **values):
     return templates.TemplateResponse(
         request=request, name=template, status_code=status_code,
-        context={"csrf": csrf_token(TOKEN), "web_demo": WEB_MODE,
+        context={"csrf": csrf_token(TOKEN), "web_mode": WEB_MODE,
                  "notice": request.query_params.get("notice", "")[:240], **values},
     )
 
@@ -176,14 +176,6 @@ def dashboard(request: Request):
 @app.get("/ladder")
 def ladder(request: Request):
     return page(request, "ladder.html", active="home")
-
-
-if WEB_MODE:
-    @app.post("/web-example")
-    def web_example(csrf: str = Form("")):
-        protect(csrf)
-        created = create_example()
-        return redirect("/", "웹 체험 예시를 넣었습니다." if created else "웹 체험 예시가 이미 있습니다.")
 
 
 @app.get("/notes")
@@ -1002,5 +994,5 @@ def restore(csrf: str = Form(""), confirm: str = Form(""), archive: UploadFile =
         OCR_LOCK.release()
     if WEB_MODE:
         (data_paths().backups / previous).unlink(missing_ok=True)
-        return redirect("/settings", "웹 체험 자료를 복원했습니다.")
+        return redirect("/settings", "백업에서 기록을 복원했습니다.")
     return redirect("/settings", f"복원했습니다. 복원 직전 백업은 {previous}입니다.")

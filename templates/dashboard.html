@@ -7,13 +7,6 @@
         <a class="button secondary" href="/schedule/new">+ 일정 등록</a>
     </div>
 </header>
-{% if web_demo %}<section class="panel web-intro" aria-label="웹 체험 안내">
-    <div><h2>웹 체험</h2><p>익명 예시로 기능을 체험하세요. 이 브라우저의 체험 기록은 임시로 보관됩니다.</p></div>
-    <div class="button-row">
-        <form method="post" action="/web-example"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="button primary" type="submit">예시 자료 넣기</button></form>
-        <a class="button secondary" href="https://github.com/kai-yong79/WorkNotebook_Offline#github에서-받기">Windows 실행본 안내</a>
-    </div>
-</section>{% endif %}
 <div class="dashboard-grid">
     <div class="dashboard-main">
         <section class="panel calendar-panel">

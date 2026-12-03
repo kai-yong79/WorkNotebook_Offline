@@ -21,7 +21,7 @@
         {% if key == 'schedule' %}<a class="subnav" href="/schedule/deadlines"{% if active == 'deadlines' %} aria-current="page"{% endif %}>업무 마감</a>{% endif %}
         {% endfor %}
     </nav>
-    <div class="local"><span aria-hidden="true"></span> {{ '웹 체험 · 임시 저장' if web_demo else '이 PC에 저장' }}</div>
+    <div class="local"><span aria-hidden="true"></span> {{ '임시 저장' if web_mode else '이 PC에 저장' }}</div>
 </aside>
 <main id="content" class="main" tabindex="-1">
     {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}

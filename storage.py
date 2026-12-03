@@ -207,7 +207,7 @@ def remember_file(connection, content):
         if WEB_PATHS.get():
             size = sum(path.stat().st_size for path in paths.uploads.iterdir())
             if size + len(content) > WEB_ATTACHMENT_LIMIT:
-                raise InputError("웹 체험의 첨부 파일은 합계 3MB까지 보관할 수 있습니다.")
+                raise InputError("웹에서 첨부 파일은 합계 3MB까지 보관할 수 있습니다.")
         temporary = paths.work / "tmp" / f"{uuid4().hex}.upload"
         try:
             temporary.write_bytes(content)
@@ -295,7 +295,7 @@ def make_backup():
             sources.append((f"uploads/{digest}", path))
         limit = WEB_BACKUP_LIMIT - 50_000 if WEB_PATHS.get() else MAX_BACKUP
         if sum(path.stat().st_size for _, path in sources) > limit:
-            raise InputError("백업 대상이 웹 체험 용량을 초과합니다." if WEB_PATHS.get() else "백업 대상 자료가 1GB를 초과합니다.")
+            raise InputError("백업 대상이 웹의 저장 한도를 초과합니다." if WEB_PATHS.get() else "백업 대상 자료가 1GB를 초과합니다.")
         manifest = {"format": BACKUP_FORMAT, "files": [manifest_item(name, path) for name, path in sources]}
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         destination = paths.backups / f"notebook_{stamp}_{uuid4().hex[:6]}.zip"
@@ -379,12 +379,12 @@ def restore_backup(stream):
                 if WEB_PATHS.get() and (sum(size for _, size in entries) > WEB_ATTACHMENT_LIMIT
                                         or any(size > WEB_FILE_LIMIT for _, size in entries)
                                         or (stage / "notebook.sqlite3").stat().st_size > WEB_DB_PAGES * 4096):
-                    raise InputError("웹 체험 용량을 초과한 백업입니다. Windows 업무수첩에서 복원해 주세요.")
+                    raise InputError("웹의 저장 한도를 초과한 백업입니다. Windows 업무수첩에서 복원해 주세요.")
                 if WEB_PATHS.get():
                     current_size = sum(path.stat().st_size for path in paths.uploads.iterdir())
                     new_size = sum(size for digest, size in entries if not (paths.uploads / digest).exists())
                     if current_size + new_size > WEB_ATTACHMENT_LIMIT:
-                        raise InputError("현재 첨부와 복원할 첨부의 합계가 웹 체험 용량을 초과합니다.")
+                        raise InputError("현재 첨부와 복원할 첨부의 합계가 웹의 저장 한도를 초과합니다.")
                 if version < SCHEMA_VERSION:
                     migrate_database(source, version)
                     check_database(source, schema_entries(destination))

@@ -9,7 +9,7 @@
     <form class="stack" method="post" action="/receipts/templates/upload" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="{{ csrf }}">
         <div class="field-grid">
-            <label>엑셀 파일 <span class="muted">(XLSX·{{ '2' if web_demo else '10' }}MB 이하)</span><input name="document" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+            <label>엑셀 파일 <span class="muted">(XLSX·{{ '2' if web_mode else '10' }}MB 이하)</span><input name="document" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
             <label>양식 이름 <span class="muted">(선택)</span><input name="title" maxlength="120" value="{{ draft_title }}" placeholder="예: 부서 지출대장"></label>
         </div>
         {% if items|selectattr('ready')|list %}<label>이전 양식 연결 가져오기 <span class="muted">(선택)</span>

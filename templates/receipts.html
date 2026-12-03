@@ -14,7 +14,7 @@
     <div class="section-head"><h2>PDF 등록</h2></div>
     <form class="filter" method="post" action="/receipts/upload" enctype="multipart/form-data">
         <input type="hidden" name="csrf" value="{{ csrf }}">
-        <label>영수증 원본 <span class="muted">({{ '2' if web_demo else '30' }}MB·12쪽 이하)</span><input name="document" type="file" accept="application/pdf,.pdf" required></label>
+        <label>영수증 원본 <span class="muted">({{ '2' if web_mode else '30' }}MB·12쪽 이하)</span><input name="document" type="file" accept="application/pdf,.pdf" required></label>
         {% if templates %}<label>엑셀 양식 <span class="muted">(선택)</span><select name="template_id"><option value="0">기본 검수</option>
         {% for item in templates %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}</select></label>{% endif %}
         <button class="button primary">등록하고 열기</button>
