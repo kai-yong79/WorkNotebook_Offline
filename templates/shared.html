@@ -1,0 +1,56 @@
+{% macro deadline_bar(task, earlier=false, later=false) %}
+<a class="deadline-bar deadline-{{ task.color }}{% if task.completed_at %} is-done{% endif %}{% if earlier %} continues-before{% endif %}{% if later %} continues-after{% endif %}"
+   href="/schedule/deadlines/{{ task.id }}" title="{{ task.title }} · {{ task.first }} ~ {{ task.last }} · {{ task.status }}">
+   {% if task.completed_at %}<span aria-hidden="true">✓ </span>{% endif %}{{ task.title }}
+</a>
+{% endmacro %}
+
+{% macro deadline_status(task) %}
+<span class="deadline-status status-{{ task.status_class }}">{{ task.status }}</span>
+{% endmacro %}
+
+{% macro calendar(weeks, month, today, editable, periods=()) %}
+<div class="calendar-frame">
+<table class="calendar" aria-label="{{ month.year }}년 {{ month.month }}월 달력">
+<thead><tr>
+{% for day in ('일','월','화','수','목','금','토') %}<th scope="col">{{ day }}</th>{% endfor %}
+</tr></thead>
+<tbody>
+{% for week in weeks %}
+{% set tracks, hidden = periods[loop.index0] if periods else ([], 0) %}
+<tr{% if tracks %} class="calendar-week-has-bars"{% endif %}>
+    {% for day, events in week %}
+    <td class="{% if day.month != month.month %}other {% endif %}{% if day == today %}today{% endif %}">
+        {% if editable %}
+        <a class="day-num" href="/schedule/new?day={{ day }}" aria-label="{{ day.isoformat() }} 일정 등록"{% if day == today %} aria-current="date"{% endif %}>{{ day.day }}</a>
+        {% else %}<span class="day-num"{% if day == today %} aria-current="date"{% endif %}>{{ day.day }}</span>{% endif %}
+        {% for event in events[:2] %}
+        <a class="event-chip" href="/schedule/{{ event.id }}" title="{{ event.title }}">{{ event.title }}</a>
+        {% endfor %}
+        {% if events|length > 2 %}<span class="extra">+{{ events|length - 2 }}건</span>{% endif %}
+    </td>
+    {% endfor %}
+</tr>
+{% for track in tracks %}
+    <tr class="calendar-band{% if loop.last and not hidden %} band-last{% endif %}">
+    {% for size, task, earlier, later in track %}<td colspan="{{ size }}">{% if task %}{{ deadline_bar(task, earlier, later) }}{% endif %}</td>{% endfor %}
+    </tr>
+{% endfor %}
+{% if hidden %}<tr class="calendar-band band-last"><td colspan="7">
+    <a class="extra" href="/schedule/deadlines?month={{ month.isoformat()[:7] }}">업무 마감 {{ hidden }}건 더 보기</a>
+</td></tr>{% endif %}
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endmacro %}
+
+{% macro pager(p, pages, href, query) %}
+{% if pages > 1 %}
+<nav class="pagination" aria-label="페이지 이동">
+{% if p > 1 %}<a href="{{ href }}?{% if query %}{{ query }}&amp;{% endif %}p={{ p - 1 }}">← 이전</a>{% endif %}
+<span>{{ p }} / {{ pages }}</span>
+{% if p < pages %}<a href="{{ href }}?{% if query %}{{ query }}&amp;{% endif %}p={{ p + 1 }}">다음 →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

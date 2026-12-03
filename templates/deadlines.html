@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "shared.html" import deadline_bar, deadline_status %}
+{% block title %}업무 마감 · 나의 업무수첩{% endblock %}
+
+{% macro task_list(items, month_value, state, csrf) %}
+<ul class="item-list deadline-list">
+    {% for task in items %}
+    <li>
+        <a href="/schedule/deadlines/{{ task.id }}">
+            <strong><span class="deadline-swatch deadline-{{ task.color }}" aria-hidden="true"></span>{{ task.title }}</strong>
+            <span>{{ task.first }}{% if task.first != task.last %} ~ {{ task.last }}{% endif %}</span>
+        </a>
+        {{ deadline_status(task) }}
+        <form method="post" action="/schedule/deadlines/{{ task.id }}/status">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="month" value="{{ month_value }}"><input type="hidden" name="state" value="{{ state }}">
+            <input type="hidden" name="completed" value="{{ 'no' if task.completed_at else 'yes' }}">
+            <button class="button secondary mini" aria-label="{{ task.title }} {{ '미완료로 변경' if task.completed_at else '완료 표시' }}">{{ '다시 열기' if task.completed_at else '완료' }}</button>
+        </form>
+    </li>
+    {% endfor %}
+</ul>
+{% endmacro %}
+
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/schedule">← 일정관리</a><h1>업무 마감</h1></div>
+<a class="button primary" href="/schedule/deadlines/new?day={{ today if today.month == month.month and today.year == month.year else month }}">+ 마감 추가</a></header>
+
+<section class="panel">
+    <div class="section-head month-head">
+        <div class="month-controls">
+            {% if prev %}<a class="button secondary mini" href="{{ prev }}" aria-label="이전 달">‹</a>{% endif %}
+            <h2>{{ month.year }}년 {{ month.month }}월</h2>
+            {% if next %}<a class="button secondary mini" href="{{ next }}" aria-label="다음 달">›</a>{% endif %}
+        </div>
+        <a href="{{ current }}">이번 달</a>
+    </div>
+    <nav class="deadline-filters" aria-label="마감 상태">
+        {% for key, choice in filters.items() %}<a class="button secondary mini{% if key == state %} filter-picked{% endif %}" href="{{ choice[1] }}"{% if key == state %} aria-current="true"{% endif %}>{{ choice[0] }}</a>{% endfor %}
+    </nav>
+    {% if tasks %}
+    <div class="timeline-scroll" tabindex="0" aria-label="{{ month.month }}월 업무 마감 막대그래프">
+        <table class="deadline-timeline">
+            <thead><tr><th scope="col">업무</th>
+            {% for day in days %}<th scope="col" class="{% if day.weekday() >= 5 %}weekend {% endif %}{% if day == today %}today{% endif %}" title="{{ day.isoformat() }}"{% if day == today %} aria-current="date"{% endif %}>{{ day.day }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>{% for task in tasks %}<tr>
+                <th scope="row"><a href="/schedule/deadlines/{{ task.id }}">{{ task.title }}</a><small>{{ task.status }}</small></th>
+                {% for size, item, earlier, later in task.parts %}
+                    <td colspan="{{ size }}">{% if item %}{{ deadline_bar(item, earlier, later) }}{% endif %}</td>
+                {% endfor %}
+            </tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    {% else %}<p class="empty">이달에 표시할 업무 마감이 없습니다.</p>{% endif %}
+</section>
+
+{% if late %}<section class="panel spaced"><div class="section-head"><h2>이전 달에서 넘어온 미완료</h2></div>
+    {{ task_list(late, month_value, state, csrf) }}
+</section>{% endif %}
+{% if tasks %}<section class="panel spaced"><div class="section-head"><h2>{{ month.month }}월 마감 목록</h2></div>
+    {{ task_list(tasks, month_value, state, csrf) }}
+</section>{% endif %}
+{% endblock %}

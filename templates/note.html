@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}업무기록 작성 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/notes">← 업무기록</a><h1>{{ '업무기록 수정' if note.id else '새 업무기록' }}</h1></div></header>
+<div class="panel editor">
+    <form class="stack" method="post" action="/notes/save" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="note_id" value="{{ note.id or 0 }}">
+        <label>업무 내용<textarea name="body" rows="9" maxlength="30000" required placeholder="처리한 일이나 다음에 기억할 내용을 입력하세요.">{{ note.body or '' }}</textarea></label>
+        <label>제목 <span class="muted">(선택)</span><input name="title" maxlength="160" value="{{ note.title or '' }}"></label>
+        <div class="field-grid">
+            <label>기록 날짜<input type="date" name="day" value="{{ note.day }}" required></label>
+            <label>업무 분류 <span class="muted">(선택)</span><input name="category" maxlength="80" value="{{ note.category or '' }}" list="note-categories"></label>
+        </div>
+        <datalist id="note-categories">{% for row in categories %}<option value="{{ row.category }}"></option>{% endfor %}</datalist>
+        {% if note.file_digest %}
+        <div class="attachment"><a href="/notes/{{ note.id }}/attachment">{{ note.file_name }} 내려받기</a><label class="check"><input type="checkbox" name="detach" value="yes"> 연결 해제</label></div>
+        {% endif %}
+        <label>{{ '첨부 교체' if note.file_digest else '파일 첨부' }} <span class="muted">(선택, 30MB 이하)</span><input type="file" name="attachment"></label>
+        <div class="form-actions"><a href="/notes">취소</a><button class="button primary">저장</button></div>
+    </form>
+    {% if note.id %}
+    <form class="delete" method="post" action="/notes/{{ note.id }}/delete" data-confirm="이 업무기록을 삭제할까요?">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-button danger">기록 삭제</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

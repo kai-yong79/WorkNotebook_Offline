@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}나의 업무수첩{% endblock %}</title>
+<link rel="stylesheet" href="/static/notebook.css">
+<script src="/static/notebook.js" defer></script>
+{% block scripts %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#content">본문 바로가기</a>
+<div class="shell">
+<aside class="sidebar">
+    <a class="brand" href="/"><span class="brand-icon" aria-hidden="true">▤</span><span>나의 업무수첩</span></a>
+    <nav aria-label="주 메뉴">
+        {% for key, href, icon, label in [
+            ('home','/','⌂','대시보드'), ('notes','/notes','▤','업무기록'), ('schedule','/schedule','▦','일정관리'),
+            ('receipts','/receipts','▧','영수증 관리'), ('settings','/settings','⚙','백업·복원')] %}
+        <a href="{{ href }}"{% if active == key %} aria-current="page"{% endif %}><span aria-hidden="true">{{ icon }}</span> {{ label }}</a>
+        {% if key == 'schedule' %}<a class="subnav" href="/schedule/deadlines"{% if active == 'deadlines' %} aria-current="page"{% endif %}>업무 마감</a>{% endif %}
+        {% endfor %}
+    </nav>
+    <div class="local"><span aria-hidden="true"></span> 이 PC에 저장</div>
+</aside>
+<main id="content" class="main" tabindex="-1">
+    {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
+    {% block content %}{% endblock %}
+</main>
+</div>
+</body>
+</html>

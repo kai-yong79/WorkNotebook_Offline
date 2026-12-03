@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}영수증 검수 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div><a class="back" href="/receipts">← 영수증 관리</a><h1>{{ item.title }}</h1><p class="sub">{{ item.file_name }} · {{ '확인 완료' if item.verified else '검수 대기' }}</p></div>
+    <a class="button secondary" href="/receipts/{{ item.id }}/original" target="_blank" rel="noopener">원본 새 탭</a>
+</header>
+<div class="review-grid">
+<section class="panel pdf-panel"><div class="section-head"><h2>{{ '선택한 영수증 영역' if item.source_page else 'PDF 원본' }}</h2>
+    <a class="button secondary mini" href="/receipts/{{ item.id }}/split?sheet={{ sheet }}">{{ '영수증 영역 추가' if item.source_page else '영수증 나누기' }}</a></div>
+    <div class="preview"><img src="/receipts/{{ item.id }}/preview/{{ sheet }}" alt="영수증 PDF {{ sheet }}쪽{{ ' 선택 영역' if item.source_page else '' }}"></div>
+    {% if not item.source_page and sheets > 1 %}<nav class="pagination" aria-label="PDF 쪽 이동">
+    {% if sheet > 1 %}<a href="?sheet={{ sheet - 1 }}">← 이전 쪽</a>{% endif %}
+    <span>{{ sheet }} / {{ sheets }}쪽</span>
+    {% if sheet < sheets %}<a href="?sheet={{ sheet + 1 }}">다음 쪽 →</a>{% endif %}
+    </nav>{% endif %}
+    {% if related %}<nav class="receipt-related spaced" aria-label="같은 PDF에서 나눈 영수증">
+        <h3>같은 PDF의 영수증</h3><ul>
+        {% for receipt in related %}
+        <li>{% if receipt.id == item.id %}<span aria-current="page">{{ receipt.title }} · 현재 검수 중</span>{% else %}
+            <a href="/receipts/{{ receipt.id }}">{{ receipt.title }} · {{ '확인 완료' if receipt.verified else '검수 대기' }}</a>{% endif %}</li>
+        {% endfor %}
+        </ul>
+    </nav>{% endif %}
+</section>
+<div class="dashboard-side">
+<section class="panel">
+    <div class="section-head"><h2>PaddleOCR 인식문</h2></div>
+    {% if item.ocr_text %}<label class="sr-only" for="source-text">인식한 글자</label><textarea id="source-text" class="ocr-text" rows="8" readonly>{{ item.ocr_text }}</textarea>
+    <button class="button secondary selected-text" type="button" id="selected-text" disabled>선택한 글자를 항목으로 가져오기</button>
+    {% else %}<p class="empty">{{ {'failed':'분석에 실패했습니다. 다시 시도하거나 원본에서 직접 입력할 수 있습니다.', 'empty':'읽어낸 글자가 없습니다. 원본을 보고 직접 입력할 수 있습니다.'}.get(item.status, 'PDF를 분석해 인식문을 확인할 수 있습니다.') }}</p>{% endif %}
+    <form method="post" action="/receipts/{{ item.id }}/analyze" data-busy="PaddleOCR 분석 중…">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="button secondary">{{ '다시 분석' if item.status != 'new' else ('PaddleOCR로 이 영역 읽기' if item.source_page else 'PaddleOCR로 글자 읽기') }}</button>
+    </form>
+    {% if candidate_days or candidate_types or candidate_fields %}
+    <div class="ocr-candidates">
+        <h3>인식문에서 찾은 후보</h3>
+        {% if candidate_days %}<div class="candidate-row"><span>날짜</span><div class="candidate-buttons">
+            {% for day in candidate_days %}<button type="button" class="button secondary mini" data-day-choice="{{ day }}">{{ day }}</button>{% endfor %}
+        </div></div>{% endif %}
+        {% if candidate_types %}<div class="candidate-row"><span>종류</span><div class="candidate-buttons">
+            {% for kind in candidate_types %}<button type="button" class="button secondary mini" data-type-choice="{{ kind }}">{{ kind }}</button>{% endfor %}
+        </div></div>{% endif %}
+        {% if candidate_fields %}<div class="candidate-row"><span>항목</span><div class="candidate-buttons">
+            {% for field in candidate_fields %}<button type="button" class="button secondary mini" data-label-choice="{{ field.name }}" data-value-choice="{{ field.value }}">{{ field.name }} · {{ field.value|truncate(36, true) }}</button>{% endfor %}
+        </div></div>{% endif %}
+    </div>
+    {% endif %}
+</section>
+<section class="panel">
+    <div class="section-head"><h2>저장할 내용</h2></div>
+    {% if filled %}<p class="notice">인식한 값을 미리 채웠습니다. 원본과 대조해 수정한 뒤 확인 완료를 선택해 저장하세요.</p>{% endif %}
+    <form class="stack" method="post" action="/receipts/{{ item.id }}/save">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <input type="hidden" name="source_box" value="{{ item.source_box or '0' }}">
+        <input type="hidden" name="document_day_input" value="1">
+        <label>제목<input name="title" maxlength="160" value="{{ item.title }}"></label>
+        <div class="field-grid">
+            <label>영수증 날짜 <span class="muted">(선택)</span><input id="document-day" type="date" name="document_day" min="1901-01-01" max="9998-12-31" value="{{ draft_day }}"></label>
+            <label>영수증 종류 <span class="muted">(선택)</span><input id="receipt-category" name="category" maxlength="80" value="{{ draft_category }}" list="receipt-categories"></label>
+        </div>
+        {% if templates %}<label>엑셀 양식 <span class="muted">(선택)</span><select name="template_id"><option value="0">기본 검수</option>
+        {% for template in templates %}<option value="{{ template.id }}"{% if item.template_id == template.id %} selected{% endif %}>{{ template.title }}</option>{% endfor %}</select></label>{% endif %}
+        <datalist id="receipt-categories">{% for row in categories %}<option value="{{ row.category }}"></option>{% endfor %}</datalist>
+        <div class="stack compact">
+            <div id="field-list" class="stack compact">
+            {% for field in fields %}
+            <div class="custom-field" data-field>
+                <label>항목 이름<input name="field_name" maxlength="60" value="{{ field.name }}"></label>
+                <label>값<input name="field_value" maxlength="1000" value="{{ field.value }}"></label>
+                <button type="button" class="button secondary mini" data-remove-field aria-label="이 항목 제거">×</button>
+            </div>
+            {% endfor %}
+            </div>
+            <button type="button" class="button secondary align-start" id="add-field">+ 항목 추가</button>
+        </div>
+        <label>메모 <span class="muted">(선택)</span><textarea name="memo" rows="3" maxlength="12000">{{ item.memo }}</textarea></label>
+        <label class="check"><input type="checkbox" name="verify" value="yes"{% if item.verified and not filled %} checked{% endif %}> 원본 확인 완료 · 엑셀 출력에 포함</label>
+        <div class="form-actions"><span></span><button class="button primary">저장</button></div>
+    </form>
+    <template id="field-template">
+        <div class="custom-field" data-field>
+            <label>항목 이름<input name="field_name" maxlength="60" placeholder="예: 품목"></label>
+            <label>값<input name="field_value" maxlength="1000"></label>
+            <button type="button" class="button secondary mini" data-remove-field aria-label="이 항목 제거">×</button>
+        </div>
+    </template>
+    {% if item.verified and templates %}
+    <form class="filter spaced" method="get" action="/receipts/template-preview">
+        <input type="hidden" name="receipt_id" value="{{ item.id }}">
+        <label>이 영수증을 채울 양식<select name="template_id" required>{% for template in templates %}<option value="{{ template.id }}"{% if item.template_id == template.id %} selected{% endif %}>{{ template.title }}</option>{% endfor %}</select></label>
+        <button class="button secondary">미리보기</button>
+    </form>
+    {% endif %}
+    <form class="delete" method="post" action="/receipts/{{ item.id }}/delete" data-confirm="이 영수증을 휴지통으로 옮길까요? 목록과 엑셀 조회에서 빠지며 휴지통에서 복원할 수 있습니다.">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-button danger">영수증 삭제</button>
+    </form>
+</section>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}일정 작성 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/schedule{% if event.start_day %}?month={{ event.start_day[:7] }}{% endif %}">← 일정관리</a><h1>{{ '일정 수정' if event.id else '새 일정' }}</h1></div></header>
+<div class="panel editor">
+<form class="stack" method="post" action="/schedule/save">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="event_id" value="{{ event.id or 0 }}">
+    <label>일정 제목<input name="title" maxlength="160" value="{{ event.title or '' }}" required></label>
+    <div class="field-grid">
+        <label>시작일<input type="date" name="start_day" value="{{ event.start_day }}" required></label>
+        <label>종료일<input type="date" name="end_day" value="{{ event.end_day }}" required></label>
+        <label>시작 시각<input type="time" name="start_time" value="{{ event.start_time or '' }}"></label>
+        <label>종료 시각<input type="time" name="end_time" value="{{ event.end_time or '' }}"></label>
+        <label>반복<select name="repeat">{% for value,label in repeats.items() %}<option value="{{ value }}"{% if value == event.repeat %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label>반복 종료일 <span class="muted">(선택)</span><input type="date" name="repeat_until" value="{{ event.repeat_until or '' }}"></label>
+    </div>
+    {% if event.repeat %}<p class="hint">수정하거나 삭제하면 반복 일정 전체에 적용됩니다.</p>{% endif %}
+    <label>메모 <span class="muted">(선택)</span><textarea name="memo" rows="3" maxlength="3000">{{ event.memo or '' }}</textarea></label>
+    <div class="form-actions"><span></span><button class="button primary">일정 저장</button></div>
+</form>
+{% if event.id %}<form class="delete" method="post" action="/schedule/{{ event.id }}/delete" data-confirm="{{ '이 반복 일정 전체를 삭제할까요?' if event.repeat else '이 일정을 삭제할까요?' }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-button danger">일정 삭제</button></form>{% endif %}
+</div>
+{% endblock %}

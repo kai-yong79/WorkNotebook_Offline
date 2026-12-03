@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}영수증 엑셀 양식 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/receipts">← 영수증 관리</a><h1>영수증 엑셀 양식</h1>
+<p class="sub">사용 중인 XLSX의 머리글과 영수증 항목을 연결해 두면 다음에도 쓸 수 있습니다.</p></div></header>
+<section class="panel">
+    <div class="section-head"><h2>양식 등록</h2></div>
+    {% if upload_error %}<p class="notice" role="alert">{{ upload_error }}</p>{% endif %}
+    <form class="stack" method="post" action="/receipts/templates/upload" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="field-grid">
+            <label>엑셀 파일 <span class="muted">(XLSX·10MB 이하)</span><input name="document" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required></label>
+            <label>양식 이름 <span class="muted">(선택)</span><input name="title" maxlength="120" value="{{ draft_title }}" placeholder="예: 부서 지출대장"></label>
+        </div>
+        {% if items|selectattr('ready')|list %}<label>이전 양식 연결 가져오기 <span class="muted">(선택)</span>
+        <select name="copy_from"><option value="0">새로 연결</option>{% for item in items if item.ready %}<option value="{{ item.id }}"{% if item.id == copy_from %} selected{% endif %}>{{ item.title }}</option>{% endfor %}</select></label>{% endif %}
+        <button class="button primary align-start">양식 읽기</button>
+    </form>
+</section>
+<section class="panel spaced">
+    <div class="section-head"><h2>저장한 양식</h2></div>
+    {% if items %}<ul class="records">{% for item in items %}
+        <li><a href="/receipts/templates/{{ item.id }}"><div class="record-meta"><span class="tag">{{ '사용 가능' if item.ready else '연결 확인 필요' }}</span>
+        <span>{{ '품목당 한 행' if item.mode == 'item' else '영수증당 한 행' }}</span></div><h3>{{ item.title }}</h3><p>{{ item.file_name }} · {{ item.sheet }}</p></a></li>
+    {% endfor %}</ul>{% else %}<p class="empty">등록한 양식이 없습니다.</p>{% endif %}
+</section>
+{% endblock %}

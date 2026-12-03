@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}영수증 항목 연결 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/receipts/templates">← 엑셀 양식 목록</a><h1>{{ item.title }}</h1><p class="sub">{{ item.file_name }}</p></div>
+    <form method="post" action="/receipts/templates/{{ item.id }}/delete" data-confirm="이 엑셀 양식을 삭제할까요? 연결된 영수증은 유지되며 양식 연결만 해제됩니다.">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="button secondary danger">양식 삭제</button>
+    </form>
+</header>
+{% if unavailable %}<section class="panel"><p class="notice" role="alert">{{ unavailable }}</p></section>{% else %}
+<section class="panel">
+    <div class="section-head"><h2>시트와 머리글 확인</h2></div>
+    <form class="filter" method="get">
+        <label>시트<select name="sheet">{% for name in worksheets %}<option value="{{ name }}"{% if name == active_sheet %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+        <label>머리글 시작행<input type="number" name="header_row" min="1" max="100" value="{{ header }}" required></label>
+        <label>입력 시작행<input type="number" name="start_row" min="2" max="1048576" placeholder="머리글 다음 행"></label>
+        <button class="button secondary">머리글 다시 읽기</button>
+    </form>
+    {% if header_end > header %}<p class="hint spaced">병합된 머리글 {{ header }}~{{ header_end }}행을 읽었습니다.</p>{% endif %}
+</section>
+<section class="panel spaced">
+    <div class="section-head"><h2>머리글과 영수증 항목 연결</h2></div>
+    {% if form_error %}<p class="notice" role="alert">{{ form_error }}</p>{% endif %}
+    {% if columns %}
+    <form class="stack" method="post" action="/receipts/templates/{{ item.id }}/save">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sheet" value="{{ active_sheet }}"><input type="hidden" name="header_row" value="{{ header }}">
+        <label>양식 이름<input name="title" maxlength="120" value="{{ form_title }}" required></label>
+        <div class="field-grid">
+            <label>입력 시작행<input type="number" name="start_row" min="{{ header_end + 1 }}" max="1048576" value="{{ start }}" required></label>
+            <label>마지막 입력행 <span class="muted">(합계 행 위, 선택)</span><input type="number" name="end_row" min="{{ header_end + 1 }}" max="1048576" value="{{ end or '' }}"></label>
+        </div>
+        <label>한 행에 넣을 내용<select name="mode">
+            <option value="receipt"{% if form_mode == 'receipt' %} selected{% endif %}>영수증 한 장</option>
+            <option value="item"{% if form_mode == 'item' %} selected{% endif %}>품목 하나</option>
+        </select></label>
+        <p class="hint">채우지 않을 열은 비워 두세요. 직접 입력한 항목 이름도 연결할 수 있습니다.</p>
+        <p class="hint">다운로드 사본에서 양식 표의 기존 입력값을 비우고 선택한 영수증을 넣습니다.</p>
+        <datalist id="template-fields">{% for field in fields %}<option value="{{ field }}"></option>{% endfor %}</datalist>
+        <div class="mapping-rows">
+        {% for column in columns %}
+            <label class="mapping-row"><span class="mapping-label"><span class="tag">{{ column.letter }}</span> {{ column.header }}</span>
+            <input name="source_fields" list="template-fields" maxlength="60" value="{{ column.source }}" placeholder="영수증 항목 이름"></label>
+        {% endfor %}
+        </div>
+        <button class="button primary align-start">양식 연결 저장</button>
+    </form>
+    {% else %}<p class="empty">이 행에 머리글이 없습니다. 다른 머리글 행을 지정해 주세요.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

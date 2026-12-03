@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}영수증 영역 선택 · 나의 업무수첩{% endblock %}
+{% block scripts %}<script src="/static/receipt_split.js" defer></script>{% endblock %}
+{% macro region_fields(number) %}
+<fieldset class="split-region" data-region>
+    <legend>영수증 영역 <span data-number>{{ number }}</span></legend>
+    <div class="split-coordinates">
+        <label>왼쪽(%)<input name="left" type="number" min="0" max="100" step="0.1" required></label>
+        <label>위쪽(%)<input name="top" type="number" min="0" max="100" step="0.1" required></label>
+        <label>오른쪽(%)<input name="right" type="number" min="0" max="100" step="0.1" required></label>
+        <label>아래쪽(%)<input name="bottom" type="number" min="0" max="100" step="0.1" required></label>
+    </div>
+    <button type="button" class="text-button" data-remove-region hidden>이 영역 지우기</button>
+</fieldset>
+{% endmacro %}
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/receipts/{{ item.id }}?sheet={{ sheet }}">← 영수증 검수</a>
+    <h1>{{ '영수증 영역 추가' if item.source_page else '영수증 나누기' }}</h1><p class="sub">{{ item.file_name }} · {{ sheet }}쪽</p></div>
+</header>
+<div class="review-grid">
+    <section class="panel"><div class="section-head"><h2>PDF {{ sheet }}쪽</h2></div>
+        <p class="hint" id="split-instructions">영수증 한 장을 둘러싸도록 이미지 위에서 드래그하세요. 위치를 숫자로 입력할 수도 있습니다.</p>
+        {% if sheets > 1 %}<nav class="pagination" aria-label="나눌 PDF 쪽 이동">
+        {% if sheet > 1 %}<a href="?sheet={{ sheet - 1 }}">← 이전 쪽</a>{% endif %}
+        <span>{{ sheet }} / {{ sheets }}쪽</span>
+        {% if sheet < sheets %}<a href="?sheet={{ sheet + 1 }}">다음 쪽 →</a>{% endif %}
+        </nav>{% endif %}
+        <div class="preview split-preview spaced" id="split-preview" aria-describedby="split-instructions">
+            <img src="/receipts/{{ item.id }}/preview/{{ sheet }}?full=1" alt="영역을 선택할 PDF 원본 {{ sheet }}쪽" draggable="false">
+            <canvas aria-hidden="true"></canvas>
+        </div>
+        {% if existing %}<p class="hint spaced">회색 점선은 이미 저장한 영역입니다.</p>{% endif %}
+        {% for record in existing %}<span data-existing-region="{{ record.source_box }}" hidden></span>{% endfor %}
+    </section>
+    <section class="panel"><div class="section-head"><h2>저장할 영수증 영역</h2></div>
+        {% if not item.source_page %}<p class="hint">두 장 이상을 표시하세요. 첫 영역에는 저장된 검수 내용이 남고 다시 확인할 수 있습니다.</p>{% endif %}
+        <form class="stack spaced" method="post" id="split-form" data-minimum="{{ minimum }}" data-limit="{{ limit }}"
+              {% if not item.source_page and item.verified %}data-confirm="기존 검수 내용은 첫 영역에 남습니다. 분리 후 첫 영수증을 다시 확인해 주세요."{% endif %}>
+            <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="sheet" value="{{ sheet }}">
+            <input type="hidden" name="source_box" value="{{ item.source_box }}">
+            <div class="stack compact" id="split-regions">{% for number in range(1, minimum + 1) %}{{ region_fields(number) }}{% endfor %}</div>
+            <template id="split-region-template">{{ region_fields('') }}</template>
+            <div class="button-row">
+                <button type="button" class="button secondary" id="add-region" hidden>+ 영역 추가</button>
+                <button class="button primary">영수증 영역 저장</button>
+            </div>
+            <p class="hint" id="split-status" role="status"></p>
+        </form>
+    </section>
+</div>
+{% endblock %}

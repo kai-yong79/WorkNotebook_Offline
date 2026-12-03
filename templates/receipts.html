@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "shared.html" import pager %}
+{% block title %}영수증 관리 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><h1>{{ '영수증 휴지통' if selection.trash else '영수증 관리' }}</h1>
+{% if not selection.trash %}<p class="sub">날짜와 종류로 조회하고 확인한 영수증을 Excel로 내려받습니다.</p>{% endif %}</div>
+    <div class="receipt-period heading-actions">
+        {% if selection.trash %}<a class="button secondary" href="/receipts">영수증 목록으로</a>
+        {% else %}<a class="button secondary" href="/receipts/templates">엑셀 양식 관리</a>
+        <a class="button secondary" href="/receipts?trash=1">휴지통</a>{% endif %}
+    </div></header>
+{% if not selection.trash %}
+<section class="panel">
+    <div class="section-head"><h2>PDF 등록</h2></div>
+    <form class="filter" method="post" action="/receipts/upload" enctype="multipart/form-data">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <label>영수증 원본 <span class="muted">(30MB·12쪽 이하)</span><input name="document" type="file" accept="application/pdf,.pdf" required></label>
+        {% if templates %}<label>엑셀 양식 <span class="muted">(선택)</span><select name="template_id"><option value="0">기본 검수</option>
+        {% for item in templates %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}</select></label>{% endif %}
+        <button class="button primary">등록하고 열기</button>
+    </form>
+</section>
+{% endif %}
+<section class="panel spaced">
+    <div class="section-head receipt-list-head">
+        <div><h2>{{ '삭제한 영수증' if selection.trash else '등록 목록' }}</h2><p class="hint">조회 {{ total }}건{% if not selection.trash %} · 엑셀 대상 {{ export_total }}건{% endif %}</p></div>
+        {% if export_total %}<a class="button primary" href="/receipts/export.xlsx{% if query %}?{{ query }}{% endif %}">엑셀 내려받기</a>{% endif %}
+    </div>
+    {% if export_total and templates %}
+    <form class="filter template-export" method="get" action="/receipts/template-preview">
+        <input type="hidden" name="scope" value="{{ query }}">
+        <label>조회 결과를 채울 엑셀 양식<select name="template_id" required>{% for item in templates %}<option value="{{ item.id }}">{{ item.title }}</option>{% endfor %}</select></label>
+        <button class="button secondary">양식에 넣을 값 미리보기</button>
+    </form>
+    {% endif %}
+    <nav class="receipt-period" aria-label="영수증 날짜 바로가기">
+        <a class="button secondary mini" href="/receipts?{{ selection.query(month='', from_day='', to_day='', no_date='') }}"{% if not (selection.month or selection.from_day or selection.to_day or selection.no_date) %} aria-current="true"{% endif %}>전체 기간</a>
+        <a class="button secondary mini" href="/receipts?{{ selection.query(month=today_month, from_day='', to_day='', no_date='') }}"{% if selection.month == today_month %} aria-current="true"{% endif %}>이번 달</a>
+        <a class="button secondary mini" href="/receipts?{{ selection.query(month='', from_day='', to_day='', no_date='1') }}"{% if selection.no_date %} aria-current="true"{% endif %}>날짜 미확인</a>
+        {% if selection.month and prev %}<a class="button secondary mini" href="/receipts?{{ selection.query(month=prev) }}">← 이전 달</a>{% endif %}
+        {% if selection.month and next %}<a class="button secondary mini" href="/receipts?{{ selection.query(month=next) }}">다음 달 →</a>{% endif %}
+    </nav>
+    <form class="stack" method="get">
+        {% if selection.trash %}<input type="hidden" name="trash" value="1">{% endif %}
+        <div class="filter">
+            <label>검색<input type="search" name="q" maxlength="150" value="{{ selection.q }}" placeholder="제목, 종류, 메모, 저장 항목"></label>
+            <label>영수증 종류<select name="category"><option value="">전체 종류</option>
+                {% for row in kinds %}<option value="{{ row.category }}"{% if selection.category == row.category %} selected{% endif %}>{{ row.category }}</option>{% endfor %}
+            </select></label>
+            <label>조회 월<input type="month" name="month" min="1901-01" max="9998-12" value="{{ selection.month }}"></label>
+            <label class="check filter-check"><input type="checkbox" name="pending" value="1"{% if selection.pending %} checked{% endif %}> 검수 대기만</label>
+            <button class="button secondary">조회</button>
+        </div>
+        <details class="custom-period"{% if selection.from_day or selection.to_day or selection.no_date %} open{% endif %}>
+            <summary>기간 직접 지정</summary>
+            <div class="filter">
+                <label>시작일<input type="date" name="from_day" value="{{ selection.from_day }}"></label>
+                <label>종료일<input type="date" name="to_day" value="{{ selection.to_day }}"></label>
+                <label class="check filter-check"><input type="checkbox" name="no_date" value="1"{% if selection.no_date %} checked{% endif %}> 날짜 미확인만</label>
+            </div>
+        </details>
+    </form>
+    {% if receipts %}
+    <ul class="records">
+        {% for item in receipts %}
+        {% if loop.changed(item.document_day) %}<li class="receipt-day">{{ item.document_day or '날짜 미확인' }}</li>{% endif %}
+        <li><a href="/receipts/{{ item.id }}"><div class="record-meta"><span class="tag">{{ '휴지통' if selection.trash else ('확인 완료' if item.verified else '검수 대기') }}</span><span>{{ item.category or '미분류' }}</span><span>등록 {{ item.added_day }}</span></div><h3>{{ item.title }}</h3><p>{{ item.file_name }}{% if item.source_page %} · {{ item.source_page }}쪽 분리 영역{% endif %}</p></a></li>
+        {% endfor %}
+    </ul>
+    {{ pager(p, pages, "/receipts", query) }}
+    {% else %}<p class="empty">표시할 영수증이 없습니다.</p>{% endif %}
+</section>
+{% endblock %}

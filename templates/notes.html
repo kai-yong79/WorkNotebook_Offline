@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "shared.html" import pager %}
+{% block title %}업무기록 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><h1>업무기록</h1><p class="sub">처리한 일과 다음에 기억할 내용을 찾습니다.</p></div><a class="button primary" href="/notes/new">+ 기록 추가</a></header>
+<div class="panel">
+    <form class="filter" method="get">
+        <label>검색<input type="search" name="q" value="{{ q }}" maxlength="150" placeholder="제목, 내용, 날짜"></label>
+        <label>업무 분류<select name="category"><option value="">전체 분류</option>{% for row in categories %}<option{% if category == row.category %} selected{% endif %}>{{ row.category }}</option>{% endfor %}</select></label>
+        <button class="button secondary">찾기</button>
+    </form>
+    {% if notes %}
+    <ul class="records">
+        {% for note in notes %}
+        <li><a href="/notes/{{ note.id }}"><div class="record-meta"><time>{{ note.day }}</time>{% if note.category %}<span class="tag">{{ note.category }}</span>{% endif %}{% if note.file_digest %}<span>첨부 있음</span>{% endif %}</div><h2>{{ note.title or note.body.split('\n')[0] }}</h2>{% if note.title or '\n' in note.body %}<p>{{ note.body[:210] }}</p>{% endif %}</a></li>
+        {% endfor %}
+    </ul>
+    {{ pager(p, pages, "/notes", query) }}
+    {% else %}<p class="empty">{{ '조건에 맞는 기록이 없습니다.' if q or category else '첫 업무기록을 남겨보세요.' }}</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}휴지통 영수증 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/receipts?trash=1">← 영수증 휴지통</a><h1>{{ item.title }}</h1><p class="sub">{{ item.file_name }} · 휴지통{% if item.source_page %} · {{ item.source_page }}쪽 분리 영역{% endif %}</p></div>
+<a class="button secondary" href="/receipts/{{ item.id }}/original" target="_blank" rel="noopener">PDF 원본</a></header>
+<section class="panel editor">
+    <p>이 영수증은 휴지통에 있습니다. 복원하면 목록과 엑셀 조회에 다시 표시됩니다.</p>
+    <div class="button-row spaced">
+    <form method="post" action="/receipts/{{ item.id }}/restore">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="button primary">영수증 복원</button>
+    </form>
+    <form method="post" action="/receipts/{{ item.id }}/purge" data-confirm="이 영수증을 영구 삭제할까요? 삭제하면 휴지통에서 복원할 수 없습니다.">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="button secondary danger">영수증 삭제</button>
+    </form>
+    </div>
+</section>
+{% endblock %}

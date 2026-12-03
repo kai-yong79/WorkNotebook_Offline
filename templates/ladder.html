@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}사다리게임 · 나의 업무수첩{% endblock %}
+{% block scripts %}<script src="/static/ladder.js" defer></script>{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/">← 대시보드</a><h1>사다리게임</h1></div></header>
+<div class="ladder-layout">
+    <section class="panel ladder-setup">
+        <div class="section-head"><h2>사다리 만들기</h2></div>
+        <form id="ladder-form" class="stack">
+            <label>참가 인원<select name="count" id="ladder-count">
+            {% for count in range(2, 11) %}<option value="{{ count }}"{% if count == 3 %} selected{% endif %}>{{ count }}명</option>{% endfor %}
+            </select></label>
+            <div id="ladder-fields" class="ladder-fields"></div>
+            <button class="button primary align-start">사다리 만들기</button>
+        </form>
+    </section>
+    <section class="panel ladder-stage">
+        <div class="section-head ladder-heading"><h2>사다리</h2>
+            <button type="button" id="ladder-reveal" class="button secondary mini" hidden>전체 결과 보기</button>
+        </div>
+        <p id="ladder-message" class="empty" role="status">참가자와 결과를 입력하면 여기에 사다리가 표시됩니다.</p>
+        <div class="ladder-scroll" id="ladder-scroll" tabindex="0" aria-label="사다리 전체 보기" hidden>
+            <div class="ladder-board">
+                <div id="ladder-players" class="ladder-labels"></div>
+                <canvas id="ladder-canvas" width="840" height="240" aria-hidden="true"></canvas>
+                <div id="ladder-outcomes" class="ladder-labels"></div>
+            </div>
+        </div>
+        <ol id="ladder-results" class="ladder-results" hidden aria-label="전체 배정 결과"></ol>
+    </section>
+</div>
+{% endblock %}

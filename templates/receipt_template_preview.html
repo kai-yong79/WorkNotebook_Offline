@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}엑셀 양식 미리보기 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><a class="back" href="/receipts">← 영수증 관리</a><h1>{{ item.title }} 미리보기</h1>
+<p class="sub">{{ item.sheet }} 시트 · 새 영수증 총 {{ total }}행{% if total > 10 %} · 처음 10행 표시{% endif %}</p></div>
+<a class="button primary" href="/receipts/template.xlsx?{{ query }}">양식에 채운 XLSX 내려받기</a></header>
+<section class="panel">{% if skipped %}<p class="notice">양식에 연결되는 값 또는 품목이 없는 영수증 {{ skipped }}건을 제외했습니다.</p>{% endif %}
+{% if clears_existing or total_addresses %}<p class="notice">{% if clears_existing %}다운로드 사본의 기존 입력 내역을 지우고 아래 영수증만 넣습니다.{% endif %}
+{% if total_addresses %}{{ total_addresses|join(', ') }} 합계에는 새 입력값을 반영합니다.{% endif %}</p>{% endif %}
+<div class="preview-table" tabindex="0" aria-label="엑셀 입력값">
+    <table><thead><tr><th scope="col">엑셀 행</th>{% for column in columns %}<th scope="col">{{ column.header }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for number, row in rows %}<tr><th scope="row">{{ number }}행</th>{% for value in row %}<td>{{ value if value is not none else '' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+</div></section>
+{% endblock %}

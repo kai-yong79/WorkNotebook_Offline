@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "shared.html" import calendar %}
+{% block title %}일정관리 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading"><div><h1>일정관리</h1></div><div class="schedule-actions">
+<a class="button secondary" href="/schedule/deadlines?month={{ month.isoformat()[:7] }}">업무 마감 보기</a>
+<a class="button primary" href="/schedule/new">+ 일정 등록</a></div></header>
+<section class="panel calendar-panel">
+<div class="section-head month-head"><div class="month-controls">
+{% if prev %}<a class="button secondary mini" href="?month={{ prev }}" aria-label="이전 달">‹</a>{% endif %}
+<h2>{{ month.year }}년 {{ month.month }}월</h2>
+{% if next %}<a class="button secondary mini" href="?month={{ next }}" aria-label="다음 달">›</a>{% endif %}
+</div><a href="/schedule">이번 달</a></div>
+{{ calendar(weeks, month, today, true, periods) }}
+</section>
+<section class="panel spaced">
+<div class="section-head"><h2>{{ month.month }}월 일정</h2></div>
+{% if rows %}
+<ul class="item-list">{% for start,end,event in rows %}<li><a href="/schedule/{{ event.id }}"><strong>{{ event.title }}</strong><span>{{ start }}{% if end != start %} ~ {{ end }}{% endif %}{% if event.start_time %} · {{ event.start_time }}{% endif %}</span></a></li>{% endfor %}</ul>
+{% else %}<p class="empty">이달에 등록된 일정이 없습니다. 달력의 날짜를 누르면 일정을 추가할 수 있습니다.</p>{% endif %}
+</section>
+{% endblock %}

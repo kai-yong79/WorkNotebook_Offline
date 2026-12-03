@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}업무 마감 · 나의 업무수첩{% endblock %}
+{% block content %}
+<header class="page-heading">
+    <div><a class="back" href="{{ back }}">← 업무 마감</a><h1>{{ '업무 마감 수정' if task.id else '업무 마감 추가' }}</h1></div>
+</header>
+<div class="panel editor">
+    <form class="stack" method="post" action="/schedule/deadlines/save">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="task_id" value="{{ task.id or 0 }}">
+        <label>업무 제목<input name="title" maxlength="160" value="{{ task.title or '' }}" required></label>
+        <div class="field-grid">
+            <label>시작일<input type="date" name="start_day" min="1901-01-01" max="9998-12-31" value="{{ task.start_day }}" required></label>
+            <label>마감일<input type="date" name="end_day" min="1901-01-01" max="9998-12-31" value="{{ task.end_day }}" required></label>
+        </div>
+        <fieldset class="color-options">
+            <legend>달력 막대 색상</legend>
+            {% for color,label in colors.items() %}
+            <label class="color-choice"><input type="radio" name="color" value="{{ color }}"{% if task.color == color %} checked{% endif %}>
+            <span class="deadline-swatch deadline-{{ color }}" aria-hidden="true"></span>{{ label }}</label>
+            {% endfor %}
+        </fieldset>
+        <label>메모 <span class="muted">(선택)</span><textarea name="memo" rows="4" maxlength="5000">{{ task.memo or '' }}</textarea></label>
+        <label class="check"><input type="checkbox" name="completed" value="yes"{% if task.completed_at %} checked{% endif %}>완료한 업무</label>
+        <div class="form-actions"><a href="{{ back }}">취소</a><button class="button primary">저장</button></div>
+    </form>
+    {% if task.id %}
+    <form class="delete" method="post" action="/schedule/deadlines/{{ task.id }}/delete" data-confirm="이 업무 마감을 삭제할까요?">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><button class="text-button danger">업무 마감 삭제</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+/.work/
+/data/
+/uploads/
+/backups/
+__pycache__/
+*.py[cod]

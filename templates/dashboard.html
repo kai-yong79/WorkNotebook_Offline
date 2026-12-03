@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "shared.html" import calendar, deadline_status %}
+{% block content %}
+<header class="page-heading"><div><p class="date-line">{{ today.strftime('%Y년 %m월 %d일') }}</p><h1>대시보드</h1></div>
+    <div class="schedule-actions heading-actions">
+        <a class="button secondary" href="/ladder">사다리게임</a>
+        <a class="button secondary" href="/schedule/new">+ 일정 등록</a>
+    </div>
+</header>
+<div class="dashboard-grid">
+    <div class="dashboard-main">
+        <section class="panel calendar-panel">
+            <div class="section-head"><h2>{{ month.month }}월 달력</h2><a href="/schedule">일정 전체 보기 <span aria-hidden="true">→</span></a></div>
+            {{ calendar(weeks, month, today, false, periods) }}
+        </section>
+        <section class="panel">
+            <div class="section-head"><h2>다가오는 일정</h2></div>
+            {% if upcoming %}
+            <ul class="item-list">
+                {% for start, end, event in upcoming %}<li><a href="/schedule/{{ event.id }}"><strong>{{ event.title }}</strong><span>{{ start }}{% if end != start %} ~ {{ end }}{% endif %}{% if event.start_time %} · {{ event.start_time }}{% endif %}</span></a></li>{% endfor %}
+            </ul>
+            {% else %}<p class="empty">다가오는 일정이 없습니다.</p>{% endif %}
+        </section>
+    </div>
+    <div class="dashboard-side">
+        <section class="panel">
+            <div class="section-head"><h2>업무 마감</h2><a href="/schedule/deadlines">전체 보기 <span aria-hidden="true">→</span></a></div>
+            {% if due_tasks %}<ul class="item-list dashboard-deadlines">
+                {% for task in due_tasks %}<li><a href="/schedule/deadlines/{{ task.id }}">
+                    <strong><span class="deadline-swatch deadline-{{ task.color }}" aria-hidden="true"></span>{{ task.title }}</strong>
+                    {{ deadline_status(task) }}<span>{{ task.last }}</span>
+                </a></li>{% endfor %}
+            </ul>{% else %}<p class="empty">미완료 업무 마감이 없습니다.</p>{% endif %}
+            <a class="button secondary mini" href="/schedule/deadlines/new">+ 마감 추가</a>
+        </section>
+        <section class="panel quick">
+            <div class="section-head"><h2>업무 한 줄 남기기</h2></div>
+            <form class="stack" method="post" action="/notes/save">
+                <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="origin" value="dashboard">
+                <label for="quick-body" class="sr-only">업무 내용</label>
+                <textarea id="quick-body" name="body" rows="4" maxlength="30000" placeholder="오늘 처리한 일이나 다음에 기억할 내용을 적어보세요." required></textarea>
+                <div class="form-actions"><a href="/notes/new">분류·첨부 추가</a><button class="button primary">기록 저장</button></div>
+            </form>
+        </section>
+        <section class="panel">
+            <div class="section-head"><h2>최근 업무기록</h2><a href="/notes">전체 보기 <span aria-hidden="true">→</span></a></div>
+            {% if notes %}
+            <ul class="item-list">
+                {% for note in notes %}<li><a href="/notes/{{ note.id }}"><strong>{{ note.title or note.body.split('\n')[0] }}</strong><span>{{ note.day }}{% if note.category %} · {{ note.category }}{% endif %}</span></a></li>{% endfor %}
+            </ul>
+            {% else %}<p class="empty">저장한 업무기록이 여기에 표시됩니다.</p>{% endif %}
+        </section>
+        <a class="panel review-link" href="/receipts?pending=1"><span>영수증 검수 대기</span><strong>{{ pending }}건 <span aria-hidden="true">→</span></strong></a>
+    </div>
+</div>
+{% endblock %}
