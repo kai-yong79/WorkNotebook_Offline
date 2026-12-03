@@ -15,7 +15,7 @@
         {% if note.file_digest %}
         <div class="attachment"><a href="/notes/{{ note.id }}/attachment">{{ note.file_name }} 내려받기</a><label class="check"><input type="checkbox" name="detach" value="yes"> 연결 해제</label></div>
         {% endif %}
-        <label>{{ '첨부 교체' if note.file_digest else '파일 첨부' }} <span class="muted">(선택, 30MB 이하)</span><input type="file" name="attachment"></label>
+        <label>{{ '첨부 교체' if note.file_digest else '파일 첨부' }} <span class="muted">(선택, {{ '2' if web_demo else '30' }}MB 이하)</span><input type="file" name="attachment"></label>
         <div class="form-actions"><a href="/notes">취소</a><button class="button primary">저장</button></div>
     </form>
     {% if note.id %}

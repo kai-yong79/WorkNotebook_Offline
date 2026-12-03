@@ -17,7 +17,7 @@ from openpyxl.utils.indexed_list import IndexedList
 
 from receipt_fields import FIELD_LIMIT, decoded_fields, field_key
 from receipt_report import custom_value, write_typed
-from storage import InputError, UPLOADS
+from storage import InputError, data_paths
 
 LOG = logging.getLogger("notebook")
 TEMPLATE_LIMIT = 10 * 1024 * 1024
@@ -177,7 +177,7 @@ def bindings(template):
 
 def template_book(template):
     try:
-        return open_template((UPLOADS / template["file_digest"]).read_bytes())
+        return open_template((data_paths().uploads / template["file_digest"]).read_bytes())
     except OSError as error:
         raise InputError("저장된 양식 파일을 열 수 없습니다.") from error
 

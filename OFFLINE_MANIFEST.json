@@ -13,14 +13,19 @@
       "sha256": "e16263f8f98c160e4e4d28a2f10ff4a238919614e7267267d848b69c560c8959"
     },
     {
+      "path": ".vercelignore",
+      "size": 84,
+      "sha256": "93a0a4039e6c3fd1d758f6412843e3f169dee7d733dee1e584964ba82c8e4a84"
+    },
+    {
       "path": "CHECK_OFFLINE.bat",
       "size": 445,
       "sha256": "05423266ff32333a4a985d6a855ff1cec3bcca47cb809285b80ecbeef3c21afc"
     },
     {
       "path": "README.md",
-      "size": 6528,
-      "sha256": "52d509674e050bc2c6529bdd311800300d75706207e9dd1b147f927be0f5dcc9"
+      "size": 7221,
+      "sha256": "a9dacb2eb9beb4994c9be5a72780f3c3262f770b171d00fb0f0031865179c92c"
     },
     {
       "path": "START.bat",
@@ -29,8 +34,8 @@
     },
     {
       "path": "app.py",
-      "size": 51084,
-      "sha256": "954e26bb27e85bc3462480aa1f05843958fbc86fd2947a33987642a7bd5c4abc"
+      "size": 53116,
+      "sha256": "c45c74b1c4e305ab827038d7865095c929a06aeadf099e482e77d800698f61d8"
     },
     {
       "path": "calendar_view.py",
@@ -134,8 +139,13 @@
     },
     {
       "path": "receipt_templates.py",
-      "size": 21647,
-      "sha256": "0a7d9767d7d3611dcc586a6d24c1d101de78bfbce557ffe24045c6ac39ab6bf1"
+      "size": 21663,
+      "sha256": "5cc38e30900f1b7227a8327d1a4abc91daea92ec8cce7e0224937320fe2b5ae7"
+    },
+    {
+      "path": "requirements.txt",
+      "size": 88,
+      "sha256": "23242c8925e09ef1feb65f0b016d7a13f48a477a885350f5ae1e5e157537205b"
     },
     {
       "path": "runtime/python/LICENSE.txt",
@@ -81409,8 +81419,8 @@
     },
     {
       "path": "static/notebook.css",
-      "size": 18198,
-      "sha256": "405bfe5cb884791c6e2113ca391de41c75017cb508b80408d111e44644fdb410"
+      "size": 18385,
+      "sha256": "85b2a1a37f6cedb3ca730bc67a4ec4c65bacbe1862a6c77db82f6b15cbfb28c7"
     },
     {
       "path": "static/notebook.js",
@@ -81424,18 +81434,18 @@
     },
     {
       "path": "storage.py",
-      "size": 16223,
-      "sha256": "82e879dd26329d2bf6fc9aaf558cdc926aa123e1a5b046bc6a58affa83535add"
+      "size": 18777,
+      "sha256": "5d89684cea11b445123a9536477714002e12697c48ae5d2dccaf02fba644b9d8"
     },
     {
       "path": "templates/base.html",
-      "size": 1522,
-      "sha256": "0b32a3ae51f56401d07d22795ccb9585ea0e5c9012aabaec42079eab5db11dee"
+      "size": 1577,
+      "sha256": "e6f02df06ef31126a9129c7e0add46a4d9dba9142bb50f9ece027ce510ebdb08"
     },
     {
       "path": "templates/dashboard.html",
-      "size": 3828,
-      "sha256": "ed2ebf3bf06deb8c158d75d35d712ab422b37d44d25ef8fc4c2762f48bd23d1f"
+      "size": 4448,
+      "sha256": "29b62a8e4d37837d8b9ca558d094c71440d1f5e7ab1ed2fc8656d17d74f15251"
     },
     {
       "path": "templates/deadline.html",
@@ -81464,8 +81474,8 @@
     },
     {
       "path": "templates/note.html",
-      "size": 2210,
-      "sha256": "74582dd1e2f7ed0a1ebc4f3ffb36f84f1c21fb69430db87744519cd5d63bfb41"
+      "size": 2239,
+      "sha256": "eadbd7d7af25f94dbf896880231bf45547524883c5f5e818fa77cd335a859853"
     },
     {
       "path": "templates/notes.html",
@@ -81474,8 +81484,8 @@
     },
     {
       "path": "templates/receipt.html",
-      "size": 8289,
-      "sha256": "d4a163c3f00a9e785e9a18b4bd66732fdb9d8964ad9ad07c94c2784e331b32f9"
+      "size": 8593,
+      "sha256": "2b6d4939129f53f02f8c55be950f55b413e543be232158a2292edaa3851716fb"
     },
     {
       "path": "templates/receipt_deleted.html",
@@ -81499,13 +81509,13 @@
     },
     {
       "path": "templates/receipt_templates.html",
-      "size": 2276,
-      "sha256": "992f5cf07351a31c0f780615ffdabe0a29e6172b1f049d0ab803b1388fc67007"
+      "size": 2305,
+      "sha256": "3b3738b6001eb3cae598205bd9da50d0358cac9d1be4127662fa25ad6945a2fc"
     },
     {
       "path": "templates/receipts.html",
-      "size": 6107,
-      "sha256": "8c8528a9bae8b8392cb764f95a6f28a2b1102fd011d47a49e784628692b161d1"
+      "size": 6136,
+      "sha256": "beda6570fdd0ec310228a6a0706b1d9bede00a8536663ae47945be133d60b439"
     },
     {
       "path": "templates/schedule.html",
@@ -81514,13 +81524,23 @@
     },
     {
       "path": "templates/settings.html",
-      "size": 1614,
-      "sha256": "413e1585b1738d332f3da3d9d50a38df83fcb2359acbb035bd8e02b3dc91de68"
+      "size": 1922,
+      "sha256": "cb41f14cae59166f74afae796d97924aa8df324dfa553353afdd170eebd6ae1a"
     },
     {
       "path": "templates/shared.html",
       "size": 2845,
       "sha256": "b59793cb46d6b7a078c88c881e000a48dc2293ab24967de4e717f6a8d5b93ca0"
+    },
+    {
+      "path": "vercel.json",
+      "size": 291,
+      "sha256": "1c2ad0e2230524377c5560bfceb4b31be27817b0bb1b9176238b787bf6094ab7"
+    },
+    {
+      "path": "web_demo.py",
+      "size": 4705,
+      "sha256": "75f03590cf4304b980980b5bdf42c9bafcb78a121b98f9aca4fadec1d42beef8"
     }
   ],
   "installation_update_kst": "2026-12-03"

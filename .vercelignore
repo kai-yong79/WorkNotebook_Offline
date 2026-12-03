@@ -1,0 +1,8 @@
+/runtime/
+/models/
+/data/
+/uploads/
+/backups/
+/.work/
+/OFFLINE_MANIFEST.json
+/*.bat

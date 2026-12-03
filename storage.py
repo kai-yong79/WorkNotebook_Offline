@@ -1,4 +1,6 @@
 from contextlib import closing, contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
@@ -22,6 +24,10 @@ WORK = ROOT / ".work"
 LOCK = RLock()
 MAX_FILE = 30 * 1024 * 1024
 MAX_BACKUP = 1024 * 1024 * 1024
+WEB_FILE_LIMIT = 2_000_000
+WEB_ATTACHMENT_LIMIT = 3_000_000
+WEB_BACKUP_LIMIT = 3_750_000
+WEB_DB_PAGES = 160
 BACKUP_FORMAT = "personal-work-notebook/1"
 HASH = re.compile(r"[a-f0-9]{64}\Z")
 SCHEMA = """
@@ -98,8 +104,24 @@ class InputError(ValueError):
     pass
 
 
+@dataclass(frozen=True)
+class DataPaths:
+    database: Path
+    uploads: Path
+    backups: Path
+    work: Path
+
+
+WEB_PATHS: ContextVar[DataPaths | None] = ContextVar("web_paths", default=None)
+
+
+def data_paths():
+    return WEB_PATHS.get() or DataPaths(DATABASE, UPLOADS, BACKUPS, WORK)
+
+
 def setup():
-    for folder in (DATABASE.parent, UPLOADS, BACKUPS, WORK / "tmp"):
+    paths = data_paths()
+    for folder in (paths.database.parent, paths.uploads, paths.backups, paths.work / "tmp"):
         folder.mkdir(parents=True, exist_ok=True)
     with db() as connection:
         application_id = connection.execute("PRAGMA application_id").fetchone()[0]
@@ -154,30 +176,39 @@ def migrate_database(connection, version):
 
 @contextmanager
 def db():
-    with LOCK, closing(sqlite3.connect(DATABASE, timeout=10)) as connection, connection:
+    with LOCK, closing(sqlite3.connect(data_paths().database, timeout=10)) as connection, connection:
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys=ON")
         connection.execute("PRAGMA trusted_schema=OFF")
+        if WEB_PATHS.get():
+            connection.execute(f"PRAGMA max_page_count={WEB_DB_PAGES}")
         yield connection
 
 
 def uploaded(upload):
-    content = upload.file.read(MAX_FILE + 1)
-    if not content or len(content) > MAX_FILE:
-        raise InputError("첨부 파일은 비어 있지 않고 30MB 이하여야 합니다.")
+    limit = WEB_FILE_LIMIT if WEB_PATHS.get() else MAX_FILE
+    content = upload.file.read(limit + 1)
+    if not content or len(content) > limit:
+        raise InputError("첨부 파일은 비어 있지 않고 2MB 이하여야 합니다." if WEB_PATHS.get()
+                         else "첨부 파일은 비어 있지 않고 30MB 이하여야 합니다.")
     filename = str(upload.filename or "").replace("\\", "/").split("/")[-1]
     filename = re.sub(r"[\x00-\x1f\x7f]", "", filename).strip()[:240]
     return content, filename or "첨부"
 
 
 def remember_file(connection, content):
+    paths = data_paths()
     digest = sha256(content).hexdigest()
-    destination = UPLOADS / digest
+    destination = paths.uploads / digest
     if destination.exists():
         if destination.stat().st_size != len(content) or file_hash(destination) != digest:
             raise InputError("기존 첨부가 손상되었습니다. 검증된 백업에서 복원해 주세요.")
     else:
-        temporary = WORK / "tmp" / f"{uuid4().hex}.upload"
+        if WEB_PATHS.get():
+            size = sum(path.stat().st_size for path in paths.uploads.iterdir())
+            if size + len(content) > WEB_ATTACHMENT_LIMIT:
+                raise InputError("웹 체험의 첨부 파일은 합계 3MB까지 보관할 수 있습니다.")
+        temporary = paths.work / "tmp" / f"{uuid4().hex}.upload"
         try:
             temporary.write_bytes(content)
             os.replace(temporary, destination)
@@ -246,7 +277,10 @@ def manifest_item(name, path):
 
 
 def make_backup():
-    with LOCK, TemporaryDirectory(dir=WORK / "tmp") as directory:
+    paths = data_paths()
+    with LOCK, TemporaryDirectory(dir=paths.work / "tmp") as directory:
+        if WEB_PATHS.get() and any(paths.backups.iterdir()):
+            raise InputError("다른 백업을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.")
         snapshot = Path(directory) / "notebook.sqlite3"
         with db() as source, closing(sqlite3.connect(snapshot)) as copy:
             source.backup(copy)
@@ -255,15 +289,16 @@ def make_backup():
             attachments = file_entries(copy)
         sources = [("notebook.sqlite3", snapshot)]
         for digest, size in attachments:
-            path = UPLOADS / digest
+            path = paths.uploads / digest
             if not path.is_file() or path.stat().st_size != size or file_hash(path) != digest:
                 raise InputError("첨부가 누락되었거나 손상되어 백업을 만들 수 없습니다.")
             sources.append((f"uploads/{digest}", path))
-        if sum(path.stat().st_size for _, path in sources) > MAX_BACKUP:
-            raise InputError("백업 대상 자료가 1GB를 초과합니다.")
+        limit = WEB_BACKUP_LIMIT - 50_000 if WEB_PATHS.get() else MAX_BACKUP
+        if sum(path.stat().st_size for _, path in sources) > limit:
+            raise InputError("백업 대상이 웹 체험 용량을 초과합니다." if WEB_PATHS.get() else "백업 대상 자료가 1GB를 초과합니다.")
         manifest = {"format": BACKUP_FORMAT, "files": [manifest_item(name, path) for name, path in sources]}
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        destination = BACKUPS / f"notebook_{stamp}_{uuid4().hex[:6]}.zip"
+        destination = paths.backups / f"notebook_{stamp}_{uuid4().hex[:6]}.zip"
         temporary = Path(directory) / "backup.zip"
         with ZipFile(temporary, "w", compression=ZIP_DEFLATED, compresslevel=3) as archive:
             for name, path in sources:
@@ -278,9 +313,10 @@ def make_backup():
 def verify_archive(archive, unpack=None):
     members = archive.infolist()
     names = [item.filename for item in members]
+    entry_limit = WEB_BACKUP_LIMIT if WEB_PATHS.get() else MAX_BACKUP + 8 * 1024 * 1024
     if (len(names) != len(set(names)) or "manifest.json" not in names
-            or sum(item.file_size for item in members) > MAX_BACKUP + 8 * 1024 * 1024
-            or archive.getinfo("manifest.json").file_size > 8 * 1024 * 1024):
+            or sum(item.file_size for item in members) > entry_limit
+            or archive.getinfo("manifest.json").file_size > min(entry_limit, 8 * 1024 * 1024)):
         raise InputError("백업 파일 목록 또는 용량이 올바르지 않습니다.")
     try:
         manifest = json.loads(archive.read("manifest.json"))
@@ -314,10 +350,12 @@ def verify_archive(archive, unpack=None):
 
 
 def restore_backup(stream):
-    with LOCK, TemporaryDirectory(dir=WORK / "tmp") as directory:
+    paths = data_paths()
+    with LOCK, TemporaryDirectory(dir=paths.work / "tmp") as directory:
         stage = Path(directory)
         stream.seek(0, 2)
-        if not 0 < stream.tell() <= MAX_BACKUP + 8 * 1024 * 1024:
+        limit = WEB_BACKUP_LIMIT if WEB_PATHS.get() else MAX_BACKUP + 8 * 1024 * 1024
+        if not 0 < stream.tell() <= limit:
             raise InputError("백업 ZIP이 비어 있거나 허용 용량을 초과합니다.")
         stream.seek(0)
         try:
@@ -338,6 +376,15 @@ def restore_backup(stream):
                 if (names != {"notebook.sqlite3", *(f"uploads/{digest}" for digest, _ in entries)}
                         or any((stage / "uploads" / digest).stat().st_size != size for digest, size in entries)):
                     raise InputError("업무기록의 첨부와 백업 목록이 일치하지 않습니다.")
+                if WEB_PATHS.get() and (sum(size for _, size in entries) > WEB_ATTACHMENT_LIMIT
+                                        or any(size > WEB_FILE_LIMIT for _, size in entries)
+                                        or (stage / "notebook.sqlite3").stat().st_size > WEB_DB_PAGES * 4096):
+                    raise InputError("웹 체험 용량을 초과한 백업입니다. Windows 업무수첩에서 복원해 주세요.")
+                if WEB_PATHS.get():
+                    current_size = sum(path.stat().st_size for path in paths.uploads.iterdir())
+                    new_size = sum(size for digest, size in entries if not (paths.uploads / digest).exists())
+                    if current_size + new_size > WEB_ATTACHMENT_LIMIT:
+                        raise InputError("현재 첨부와 복원할 첨부의 합계가 웹 체험 용량을 초과합니다.")
                 if version < SCHEMA_VERSION:
                     migrate_database(source, version)
                     check_database(source, schema_entries(destination))
@@ -346,7 +393,7 @@ def restore_backup(stream):
             previous = make_backup()
             try:
                 for digest, size in entries:
-                    path = UPLOADS / digest
+                    path = paths.uploads / digest
                     if not path.exists():
                         os.replace(stage / "uploads" / digest, path)
                         added.append(path)

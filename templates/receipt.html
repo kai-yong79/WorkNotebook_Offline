@@ -24,6 +24,9 @@
     </nav>{% endif %}
 </section>
 <div class="dashboard-side">
+{% if web_demo %}<section class="panel"><div class="section-head"><h2>영수증 읽기</h2></div>
+    <p class="hint">웹에서는 PDF를 보며 직접 검수할 수 있습니다. 자동 글자 읽기(PaddleOCR)는 Windows 실행본에서 사용할 수 있습니다.</p>
+</section>{% else %}
 <section class="panel">
     <div class="section-head"><h2>PaddleOCR 인식문</h2></div>
     {% if item.ocr_text %}<label class="sr-only" for="source-text">인식한 글자</label><textarea id="source-text" class="ocr-text" rows="8" readonly>{{ item.ocr_text }}</textarea>
@@ -47,6 +50,7 @@
     </div>
     {% endif %}
 </section>
+{% endif %}
 <section class="panel">
     <div class="section-head"><h2>저장할 내용</h2></div>
     {% if filled %}<p class="notice">인식한 값을 미리 채웠습니다. 원본과 대조해 수정한 뒤 확인 완료를 선택해 저장하세요.</p>{% endif %}

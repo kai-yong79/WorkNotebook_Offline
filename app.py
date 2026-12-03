@@ -10,6 +10,7 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 import subprocess
 import sys
 
@@ -19,6 +20,7 @@ from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException
+from starlette.background import BackgroundTask
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from calendar_view import REPEATS, adjacent_month, make_calendar, month_of, occurrences
@@ -31,10 +33,13 @@ from receipt_templates import (
     open_template, prepare_rows, propose_bindings, review_slots, sheet_plan, suggested_range, template_book,
 )
 from storage import (
-    InputError, LOCK as STORAGE_LOCK, ROOT, UPLOADS, WORK, db, discard_unused_file, next_receipt_id,
+    InputError, LOCK as STORAGE_LOCK, ROOT, data_paths, db, discard_unused_file, next_receipt_id,
     uploaded, remember_file, setup,
 )
 from storage import make_backup, restore_backup
+from web_demo import (
+    SESSION_AGE, WEB_COOKIE, WEB_MODE, WebCapacityError, create_example, csrf_token, web_session,
+)
 
 LOG = logging.getLogger("notebook")
 TOKEN = secrets.token_urlsafe(32)
@@ -44,19 +49,39 @@ MAX_SPLIT_REGIONS = 12
 
 @asynccontextmanager
 async def lifespan(_app):
-    setup()
+    if not WEB_MODE:
+        setup()
     yield
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+hosts = ["127.0.0.1", "localhost"]
+if WEB_MODE:
+    hosts.append("*.vercel.app")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts)
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "templates")
 
 
 @app.middleware("http")
 async def headers(request, call_next):
-    response = await call_next(request)
+    if WEB_MODE and not request.url.path.startswith("/static/"):
+        existing = request.cookies.get(WEB_COOKIE)
+        try:
+            with web_session(existing) as session:
+                response = await call_next(request)
+                if session != existing:
+                    response.set_cookie(WEB_COOKIE, session, max_age=SESSION_AGE, secure=True, httponly=True, samesite="lax")
+        except WebCapacityError:
+            response = page(request, "error.html", status_code=503,
+                            message="웹 체험에 접속한 사용자가 많습니다. 잠시 후 다시 열어 주세요.")
+        except sqlite3.Error as error:
+            if getattr(error, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
+                raise
+            response = page(request, "error.html", status_code=507,
+                            message="웹 체험의 저장 공간이 가득 찼습니다. 기록을 정리해 주세요.")
+    else:
+        response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
@@ -70,7 +95,8 @@ async def headers(request, call_next):
 def page(request, template, *, status_code=200, **values):
     return templates.TemplateResponse(
         request=request, name=template, status_code=status_code,
-        context={"csrf": TOKEN, "notice": request.query_params.get("notice", "")[:240], **values},
+        context={"csrf": csrf_token(TOKEN), "web_demo": WEB_MODE,
+                 "notice": request.query_params.get("notice", "")[:240], **values},
     )
 
 
@@ -82,7 +108,7 @@ def redirect(url, notice=""):
 
 
 def protect(csrf):
-    if not compare_digest(csrf.encode(), TOKEN.encode()):
+    if not compare_digest(csrf.encode(), csrf_token(TOKEN).encode()):
         raise HTTPException(403, "화면을 새로고침한 뒤 다시 저장해 주세요.")
 
 
@@ -150,6 +176,14 @@ def dashboard(request: Request):
 @app.get("/ladder")
 def ladder(request: Request):
     return page(request, "ladder.html", active="home")
+
+
+if WEB_MODE:
+    @app.post("/web-example")
+    def web_example(csrf: str = Form("")):
+        protect(csrf)
+        created = create_example()
+        return redirect("/", "웹 체험 예시를 넣었습니다." if created else "웹 체험 예시가 이미 있습니다.")
 
 
 @app.get("/notes")
@@ -454,7 +488,7 @@ def ready_templates(connection):
 
 def remove_unlinked_upload(digest):
     try:
-        (UPLOADS / digest).unlink(missing_ok=True)
+        (data_paths().uploads / digest).unlink(missing_ok=True)
     except OSError:
         LOG.warning("Could not remove a no-longer-linked upload", exc_info=True)
         return False
@@ -713,7 +747,7 @@ def receipt_file(receipt_id: int):
 def receipt_document(digest):
     import pymupdf
 
-    path = UPLOADS / digest
+    path = data_paths().uploads / digest
     try:
         return pymupdf.open(stream=path.read_bytes(), filetype="pdf")
     except (OSError, RuntimeError) as error:
@@ -806,7 +840,7 @@ def split_receipts(receipt_id: int, sheet: int = Form(...), csrf: str = Form("")
 
 
 def serve_file(digest, filename, *, pdf=False):
-    path = UPLOADS / digest
+    path = data_paths().uploads / digest
     if not path.is_file():
         raise HTTPException(404, "첨부 파일이 없습니다. 검증된 백업을 확인해 주세요.")
     return FileResponse(path, filename=filename, media_type="application/pdf" if pdf else "application/octet-stream",
@@ -816,6 +850,8 @@ def serve_file(digest, filename, *, pdf=False):
 @app.post("/receipts/{receipt_id}/analyze")
 def analyze_receipt(receipt_id: int, csrf: str = Form("")):
     protect(csrf)
+    if WEB_MODE:
+        return redirect(f"/receipts/{receipt_id}", "PaddleOCR는 Windows 실행본에서 사용할 수 있습니다.")
     return workflow_ocr(receipt_id)
 
 
@@ -826,7 +862,7 @@ def workflow_ocr(receipt_id):
     try:
         with db() as connection:
             item = row_or_404(connection, "SELECT file_digest,source_page,source_box FROM receipts WHERE id=? AND deleted_at=''", receipt_id)
-        message = perform_ocr(UPLOADS / item["file_digest"], item["source_page"], item["source_box"])
+        message = perform_ocr(data_paths().uploads / item["file_digest"], item["source_page"], item["source_box"])
         with db() as connection:
             current = row_or_404(connection, "SELECT file_digest,source_page,source_box FROM receipts WHERE id=? AND deleted_at=''", receipt_id)
             if tuple(current) != tuple(item):
@@ -949,7 +985,8 @@ def settings(request: Request):
 def backup(csrf: str = Form("")):
     protect(csrf)
     archive = make_backup()
-    return FileResponse(archive, filename=archive.name, media_type="application/zip")
+    cleanup = BackgroundTask(archive.unlink, missing_ok=True) if WEB_MODE else None
+    return FileResponse(archive, filename=archive.name, media_type="application/zip", background=cleanup)
 
 
 @app.post("/settings/restore")
@@ -963,4 +1000,7 @@ def restore(csrf: str = Form(""), confirm: str = Form(""), archive: UploadFile =
         previous = restore_backup(archive.file)
     finally:
         OCR_LOCK.release()
+    if WEB_MODE:
+        (data_paths().backups / previous).unlink(missing_ok=True)
+        return redirect("/settings", "웹 체험 자료를 복원했습니다.")
     return redirect("/settings", f"복원했습니다. 복원 직전 백업은 {previous}입니다.")
